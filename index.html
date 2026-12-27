@@ -1012,7 +1012,10 @@ const putState=()=>{if(gone||!db)return;try{const t=db.transaction('k','readwrit
 const staleTab=()=>{goGone();const g=document.querySelector('.gone h2');if(g)g.textContent='Minnesbanken har sparats från en annan flik';};
 const save=()=>{putState();later()};let lt;const later=()=>{clearTimeout(lt);lt=setTimeout(()=>sync(),4000)};
 const tm=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-let tt;const toast=(m,undo)=>{const b=$('#toast');b.hidden=false;b.textContent=m;if(undo){const u=document.createElement('button');u.textContent='Ångra';u.onclick=()=>{undo();b.hidden=true};b.append(u)}clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,undo?12000:6000)};
+/* rutan längst ner. Ångra ligger kvar i 30 s även om ett annat meddelande kommer emellan, och går att stänga */
+let tt,UND=null;const toast=(m,undo)=>{const b=$('#toast'),kn=(t,f,l)=>{const u=document.createElement('button');u.textContent=t;if(l)u.setAttribute('aria-label',l);u.onclick=f;b.append(u)},stang=()=>{UND=null;clearTimeout(tt);b.hidden=true};
+ if(undo)UND={f:undo,till:Date.now()+30000};else if(UND&&UND.till<=Date.now())UND=null;b.hidden=false;b.textContent='';const x=document.createElement('span');x.textContent=m;x.style.flex='1';b.append(x);
+ if(UND){const f=UND.f;kn(undo?'Ångra':'Ångra borttagningen',()=>{stang();f()});kn('×',stang,'Stäng')}clearTimeout(tt);tt=setTimeout(stang,UND?Math.max(6000,UND.till-Date.now()):6000)};
 const cur=()=>S.v.find(c=>c.id===ui.id),pl=c=>c.place||'Utan plats',yr=c=>c.decOnly?c.year+'-talet':c.year?(c.sure?'':'omkring ')+c.year:'',dec=c=>c.year?Math.floor(c.year/10)*10+'-talet':'Utan årtal';
 const groups=all=>{const l=S.v.filter(c=>all||((ui.by!=='plats'||!ui.ort||c.place===ui.ort)&&(ui.by!=='ar'||!ui.dec||(c.year&&Math.floor(c.year/10)*10===ui.dec))&&(ui.who==='Alla'||c.who===ui.who)&&(!ui.s||JSON.stringify([c.title,c.place,c.spot,c.year,c.people,c.things,c.photo,c.ents.map(e=>[e.text,e.q,(e.marks||[]).map(m=>m.n)])]).toLowerCase().includes(ui.s.toLowerCase()))));
  const key=ui.by==='plats'?(ui.ort&&!all?c=>c.spot||'Utan gata eller plats':pl):ui.by==='ar'?(ui.dec&&!all?c=>c.decOnly?dec(c)+', okänt år':yr(c):dec):c=>pl(c)+', '+(c.year&&(c.sure||c.decOnly)?dec(c):'osäkert årtal'),m={},rank=k=>/^Utan/.test(k)?2:/osäkert/.test(k)?1:0;
